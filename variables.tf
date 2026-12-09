@@ -45,30 +45,34 @@ Optional:
             - id (required)
             - storage_capacity_quota_gib (required)
             - type (required)
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - update (optional)
 EOT
 
   type = map(object({
     deployment_type                   = string
     subnet_ids                        = list(string)
     throughput_capacity               = number
-    tags                              = optional(map(string))
-    storage_type                      = optional(string)
-    storage_capacity                  = optional(number)
-    skip_final_backup                 = optional(bool)
-    security_group_ids                = optional(set(string))
-    route_table_ids                   = optional(set(string))
-    region                            = optional(string)
-    preferred_subnet_id               = optional(string)
-    network_type                      = optional(string)
-    kms_key_id                        = optional(string)
-    final_backup_tags                 = optional(map(string))
-    endpoint_ip_address_range         = optional(string)
-    delete_options                    = optional(set(string))
-    daily_automatic_backup_start_time = optional(string)
-    copy_tags_to_volumes              = optional(bool)
-    copy_tags_to_backups              = optional(bool)
-    backup_id                         = optional(string)
     automatic_backup_retention_days   = optional(number)
+    backup_id                         = optional(string)
+    copy_tags_to_backups              = optional(bool)
+    copy_tags_to_volumes              = optional(bool)
+    daily_automatic_backup_start_time = optional(string)
+    delete_options                    = optional(set(string))
+    endpoint_ip_address_range         = optional(string)
+    final_backup_tags                 = optional(map(string))
+    kms_key_id                        = optional(string)
+    network_type                      = optional(string)
+    preferred_subnet_id               = optional(string)
+    region                            = optional(string)
+    route_table_ids                   = optional(set(string))
+    security_group_ids                = optional(set(string))
+    skip_final_backup                 = optional(bool)
+    storage_capacity                  = optional(number)
+    storage_type                      = optional(string)
+    tags                              = optional(map(string))
     tags_all                          = optional(map(string))
     weekly_maintenance_start_time     = optional(string)
     disk_iops_configuration = optional(object({
@@ -95,6 +99,11 @@ EOT
         storage_capacity_quota_gib = number
         type                       = string
       })))
+    }))
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      update = optional(string)
     }))
   }))
   validation {
@@ -156,11 +165,19 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.fsx_openzfs_file_systems : (
+        v.storage_capacity == null || (v.storage_capacity >= 64 && v.storage_capacity <= 524288)
+      )
+    ])
+    error_message = "must be between 64 and 524288"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.fsx_openzfs_file_systems : (
         v.weekly_maintenance_start_time == null || ((length(v.weekly_maintenance_start_time) >= 7 && length(v.weekly_maintenance_start_time) <= 7) && (can(regex("^[1-7]:([01]\\d|2[0-3]):?([0-5]\\d)$", v.weekly_maintenance_start_time))))
       )
     ])
     error_message = "all of: must be between 7 and 7 characters; must be in the format d:HH:MM"
   }
-  # Note: 12 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 11 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
